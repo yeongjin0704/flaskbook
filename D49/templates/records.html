@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <style>
+      table { border-collapse: collapse; }
+      th, td { border: 1px solid #555; padding: 0.4rem 0.7rem; }
+      tbody tr:nth-child(even) { background-color: #eef3f8; }
+    </style>
+</head>
+<body>
+  <h1>{{ title }}</h1>
+  <table>
+    <thead>
+        <tr><th>시각</th><th>카메라</th><th>기록 값</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.time }}</td>
+        <td>{{ row.camera }}</td>
+        <td>{{ row.value }}</td>
+      </tr>
+      {% endfor %}
+
+    </tbody>
+  </table>
+<p><a href="/">처음으로</a></p>
+</body>
+</html>

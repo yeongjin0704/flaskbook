@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+</head>
+<body>
+    <h1>{{ title }}</h1>
+    <ul>
+        <li><a href="{{ url_for('about') }}">이 페이지는 무엇인가</a></li>
+        <li><a href="{{ url_for('result') }}">판독 결과 보기</a></li>
+        <li><a href="{{ url_for('records') }}">판독 기록 보기</a></li>
+    </ul>
+</body>
+</html>
