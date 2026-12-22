@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>카메라 이름으로 보기</title>
+  <style>
+    :root { --paper: #eef3f7; --panel: white; --text: #17283b; --line: #cad6e2; --radius: 14px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+    .shell { max-width: 900px; margin: auto; padding: 28px 24px; }
+    h1 { margin: 0 0 20px; font-size: 32px; letter-spacing: -.04em; }
+    .camera { margin: 0 0 20px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .camera img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #182630; }
+    figcaption { padding: 10px 14px; font-weight: 650; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <h1>등록된 카메라</h1>
+  {% for name in names %}
+    <figure class="camera">
+      <img src="/video/{{ name }}" alt="{{ name }}">
+      <figcaption>{{ name }}</figcaption>
+    </figure>
+  {% endfor %}
+</div>
+</body>
+</html>

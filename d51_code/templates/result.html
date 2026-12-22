@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+  <style>
+    .detail { padding: 0.6rem; border-left: 0.25rem solid #4b6b85; }
+  </style>
+</head>
+<body>
+  <h1>{{ title }}</h1>
+  {% if data %}
+  <p>판독: {{ data.result }}</p>
+  <p class="detail">설명: {{ data.detail }}</p>
+  {% else %}
+  <p>사진을 올리면 여기에 판독 결과를 보여 줍니다.</p>
+  {% endif %}
+  <p><a href="/upload">사진 올리기</a></p>
+  <p><a href="/">처음으로</a></p>
+</body>
+</html>
