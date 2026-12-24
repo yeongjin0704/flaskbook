@@ -1,4 +1,4 @@
-# d55_fake_video.py : assets 폴더의 MP4 세 개를 가짜 카메라처럼 반복 송출한다.
+# d58_fake_video.py : assets 폴더의 MP4 세 개를 가짜 카메라처럼 반복 송출한다.
 # 127.0.0.1:8101~8103의 /stream으로 640x360 JPEG를 초당 약 10장 보낸다.
 # small_ 파일이 있으면 우선 사용한다. 다른 가짜 카메라를 정지한 뒤 이 파일을 Run 한다.
 from pathlib import Path
