@@ -1,1 +1,25 @@
 logs/
+
+# 비밀 정보 (비밀번호, API 키)
+.env
+.env.*
+
+# 파이썬 가상환경 / 캐시
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# 플라스크 개인 설정, 로컬 DB
+instance/
+*.db
+*.sqlite3
+
+# 맥 / 에디터
+.DS_Store
+.idea/
+.vscode/
+
+# 앱이 만드는 녹화 영상, 탐지 사진 (사람 얼굴이 찍힐 수 있음)
+recordings/
+snapshots/

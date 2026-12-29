@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>카메라 보기와 탐지 사진 검색</title>
   <style>
-    :root { --paper: #eef3f; --panel: #43cec2; --text: #17283b; --muted: #455a70; --line: #cad6e2; --accent: #1b5b52; --radius: 14px; }
+    :root { --paper: #ffffff; --panel: white; --text: #270c30; --muted: #6d4570; --line: #cad6e2; --accent: #1b5b52; --radius: 14px; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
     .shell { max-width: 1380px; margin: auto; padding: 28px clamp(16px, 4vw, 56px); }
@@ -44,6 +44,44 @@
     #photos figcaption { padding: 10px 14px; overflow-wrap: anywhere; }
     #photos figcaption b { display: block; }
     section.panel { margin-top: 24px; }
+    #modal {
+      width: 80vw;
+      max-width: 1200px;
+    }
+    /* 모달 추가 css song */
+    #modal {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      color: var(--text);
+    }
+    #modal::backdrop {
+      background: rgba(10, 20, 30, .7);
+    }
+    #modalTitle {
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+    #ModalBut {
+      float: right;
+      cursor: pointer;
+      font-weight: 650;
+    }
+    #modalImage {
+      display: block;
+      width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #182630;
+    }
+    #stage img {
+      cursor: pointer;
+    }
+    /* 모달 css end ---- */
+    table { width: 100%; margin-top: 12px; border-collapse: collapse; }
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; }
   </style>
 </head>
 <body>
@@ -77,17 +115,24 @@
       <h2>영상 보기</h2>
       <span id="count">카메라 0대</span>
     </div>
+
     <div id="stage" aria-label="카메라 영상"></div>
+    <!--  모달(팝업) 작업 Song  -->
+    <dialog id="modal">
+      <h2 id="modalTitle"></h2>
+      <input type="button" id="ModalBut" value="닫기">
+      <img id="modalImage" alt="확대">
+    </dialog>
+    <!--  모달(팝업) end Song  -->
+
     <section class="panel" aria-label="탐지 사진 검색">
       <h2>탐지 사진 검색</h2>
       <form id="search-form">
         <label class="field" for="s-camera">카메라 이름
-          <input id="s-camera" list="camera-list" autocomplete="off" placeholder="비우면 모두">
-          <datalist id="camera-list"></datalist>
+          <select id="s-camera"><option value="">모두</option></select>
         </label>
         <label class="field" for="s-label">종류
-          <input id="s-label" list="label-list" autocomplete="off" placeholder="예: person (비우면 모두)">
-          <datalist id="label-list"></datalist>
+          <select id="s-label"><option value="">모두</option></select>
         </label>
         <label class="field" for="s-date">날짜
           <input id="s-date" type="date">
@@ -103,6 +148,13 @@
       <p id="search-summary" role="status"></p>
       <div id="photos" aria-label="검색 결과 사진"></div>
     </section>
+    <section class="panel" aria-label="최근 탐지 기록">
+      <h2>최근 탐지 기록 <span id="log-count">0줄</span></h2>
+      <table>
+        <thead><tr><th>시각</th><th>카메라</th><th>종류</th><th>개수</th></tr></thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </section>
   </main>
 </div>
   <script>
@@ -116,6 +168,12 @@
     const stage = document.querySelector("#stage");
     const count = document.querySelector("#count");
     const submitButton = form.querySelector("button");
+    // 모달 관련 변수 song
+    const modal = document.querySelector("#modal");
+    const modalImage = document.querySelector("#modalImage");
+    const modalTitle = document.querySelector("#modalTitle");
+    const modalBut = document.querySelector("#ModalBut");
+    // 모달 end ----
     let cameraNames = [];
 
     function show(names) {
@@ -139,6 +197,13 @@
           caption.textContent = name + " · 영상을 열지 못했습니다";
         });
         image.src = "/video/" + encodeURIComponent(name);
+        // 모달 JS song
+        image.addEventListener("click", function () {
+          modalTitle.textContent = name;
+          modalImage.src = image.src;
+          modal.showModal();
+        });
+        // 모달 end ----
         const recButton = document.createElement("button");
         recButton.type = "button";
         recButton.className = "rec";
@@ -159,6 +224,14 @@
         stage.append(card);
       }
     }
+
+    // 모달 닫기: show() 밖에 두어 한 번만 붙인다
+    modalBut.addEventListener("click", function () {
+      modal.close();
+    });
+    modal.addEventListener("close", function () {  // 닫기 버튼과 Esc 키 모두 여기로 온다
+      modalImage.removeAttribute("src");  // 영상 받기를 멈춘다
+    });
 
     async function refreshRecords() {
       const response = await fetch("/api/records");
@@ -187,11 +260,35 @@
       count.textContent = "카메라 " + cameraNames.length + "대";
     }
 
+    // [추가] 서버는 주소를 다시 알려 주지 않으므로, 등록할 때 브라우저에 기억해 둔다
+    function loadAddresses() {  // 반환: { 이름: 주소 }
+      try {
+        return JSON.parse(localStorage.getItem("cameraAddresses")) || {};
+      } catch (error) {
+        return {};
+      }
+    }
+    function saveAddress(name, address) {
+      const addresses = loadAddresses();
+      addresses[name] = address;
+      localStorage.setItem("cameraAddresses", JSON.stringify(addresses));
+    }
+    function fillInputs() {  // [추가] 고른 카메라의 이름과 주소를 입력칸에 넣는다
+      const name = picker.value;
+      nameInput.value = name;
+      addressInput.value = name ? loadAddresses()[name] || "" : "";
+    }
+    picker.addEventListener("click", function () {  // [추가] 이미 선택된 카메라를 다시 골라도 채운다
+      if (picker.value) fillInputs();  // 고른 카메라가 없으면 쓰던 글자를 지우지 않는다
+    });
+
     picker.addEventListener("change", function () {
-      show(picker.value ? [picker.value] : []);
+      fillInputs();  // [추가]
+      show(picker.value ? [picker.value] : cameraNames);  // 고른 것이 없으면 모두 보여 준다
     });
     allButton.addEventListener("click", function () {
       picker.value = "";
+      fillInputs();  // [추가] 선택이 풀렸으니 칸을 비운다
       show(cameraNames);
     });
 
@@ -207,6 +304,7 @@
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "삭제하지 못했습니다.");
         await loadCameras();
+        fillInputs();  // [추가] 삭제했으니 칸을 비운다
         show(cameraNames);
         message.textContent = name + " 삭제 완료";
       } catch (error) {
@@ -225,9 +323,10 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "등록하지 못했습니다.");
+        saveAddress(result.name, result.address);  // [추가] 등록한 주소를 기억한다
         await loadCameras();
-        picker.value = result.name;
-        show([result.name]);
+        picker.value = "";
+        show(cameraNames);  // 등록하면 모든 카메라를 보여 준다
         message.textContent = result.name + " 등록 완료";
       } catch (error) {
         message.textContent = error.message;
@@ -236,6 +335,8 @@
       }
     });
 
+    const logBody = document.querySelector("#log-body");
+    const logCount = document.querySelector("#log-count");
     const searchForm = document.querySelector("#search-form");
     const sCamera = document.querySelector("#s-camera");
     const sLabel = document.querySelector("#s-label");
@@ -245,12 +346,45 @@
     const searchSummary = document.querySelector("#search-summary");
     const photos = document.querySelector("#photos");
 
-    async function loadOptions() {  // 입력칸 자동 완성 목록: 기록에 있는 카메라 이름과 종류
+    async function loadLog() {  // R 읽기: 서버가 CSV 에서 읽어 준 최근 기록을 표로 그린다
+      const response = await fetch("/api/detections");
+      if (!response.ok) return;
+      const rows = await response.json();
+      logBody.replaceChildren();
+      for (const row of rows.reverse()) {  // 가장 최근 줄이 맨 위에 오게 뒤집는다
+        const tr = document.createElement("tr");
+        for (const key of ["시각", "카메라", "종류", "개수"]) {
+          const td = document.createElement("td");
+          td.textContent = row[key];
+          tr.append(td);
+        }
+        logBody.append(tr);
+      }
+      logCount.textContent = rows.length + "줄";
+    }
+
+    async function loadOptions() {
       const response = await fetch("/api/search/options");
       if (!response.ok) return;
       const options = await response.json();
-      document.querySelector("#camera-list").replaceChildren(...options.cameras.map(name => new Option(name)));
-      document.querySelector("#label-list").replaceChildren(...options.labels.map(label => new Option(label)));
+
+      const prevCamera = sCamera.value;
+      const prevLabel = sLabel.value;
+
+      const mergedCameras = [...new Set([...cameraNames, ...(options.cameras || [])])].sort();
+      const mergedLabels = [...new Set(options.labels || [])].sort();
+
+      sCamera.replaceChildren(
+        new Option("모두", ""),
+        ...mergedCameras.map(name => new Option(name, name))
+      );
+      sLabel.replaceChildren(
+        new Option("모두", ""),
+        ...mergedLabels.map(label => new Option(label, label))
+      );
+
+      if ([...sCamera.options].some(o => o.value === prevCamera)) sCamera.value = prevCamera;
+      if ([...sLabel.options].some(o => o.value === prevLabel)) sLabel.value = prevLabel;
     }
 
     async function searchPhotos() {
@@ -272,7 +406,7 @@
         searchSummary.textContent = "조건에 맞는 사진이 없습니다. 조건을 비우거나 넓혀 보세요.";
         return;
       }
-      searchSummary.textContent = "사진 " + rows.length + "장 (최근 것부터, 최대 60장)";
+      searchSummary.textContent = "사진 " + rows.length + "장 (최근 것부터, 최대 30장)";
       for (const row of rows) {
         const figure = document.createElement("figure");
         const link = document.createElement("a");
@@ -301,7 +435,6 @@
     });
 
     async function start() {
-      show([]);
       try {
         await loadCameras();
         show(cameraNames);
@@ -310,8 +443,10 @@
       }
     }
     start();
+    loadLog();
+    setInterval(loadLog, 2000);
     loadOptions();
-    setInterval(loadOptions, 10000);  // 새 카메라·종류가 기록되면 자동 완성 목록에 보탠다
+    setInterval(loadOptions, 3000);  // 새 카메라·종류가 기록되면 선택 목록에 보탠다
 
   </script>
 </body>
